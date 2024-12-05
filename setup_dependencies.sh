@@ -6,7 +6,8 @@ set -e
 ######## INTERNAL CONFIG ########
 #################################
 
-BYELL='\033[1;32m' # bold yellow
+BYELL='\033[1;93m' # bold yellow
+BRED='\033[1;31m' # bold red
 RST='\033[0m' # reset colour
 
 echo -e "${BYELL}Installing Virtualbox${RST}"
@@ -30,7 +31,7 @@ sudo apt update
 sudo apt install virtualbox virtualbox-ext-pack virtualbox-guest-utils
 
 # Note: while the victim VM will run in headless mode, a RDP connection is needed
-# in order to install the base OS. In Virtualbox, RDP support is enabled using 
+# in order to install the base OS. In Virtualbox, RDP support is enabled using
 # Oracle's guest-additions package, which is installed below
 
 echo -e "${BRED}Virtualbox installation has modified your system's kernel and requires a reboot. ${RST}"
