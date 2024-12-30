@@ -1,67 +1,59 @@
-- name: Install and configure virtualbox
-  hosts: localhost
-  become: yes
-  gather_facts: yes
-  tags:
-    - virtualbox
-    - base_installation
-  tasks:
-    - name: Add virtualbox repository
-      ansible.builtin.deb822_repository:
-      name: virtualbox
-      types: deb
-      uris: {{ virtualbox_repository }}
-      suite: '{{ ansible_distribution_release }}'
-      components: contrib
-      architecture: amd64
-      signed_by: '{{ virtualbox_apt_key }}'
-        
-    - name: Install virtualbox
-      ansible.builtin.apt:
-      update_cache: true
-      state: present
-      force: yes
-      pkg: virtualbox-{{ virtualbox_version }}
+- name: Add virtualbox repository
+  ansible.builtin.deb822_repository:
+  name: virtualbox
+  types: deb
+  uris: {{ virtualbox_repository }}
+  suite: '{{ ansible_distribution_release }}'
+  components: contrib
+  architecture: amd64
+  signed_by: '{{ virtualbox_apt_key }}'
+    
+- name: Install virtualbox
+  ansible.builtin.apt:
+  update_cache: true
+  state: present
+  force: yes
+  pkg: virtualbox-{{ virtualbox_version }}
+  
+- name: Add user to virtualbox group
+  - block:
+    - name: Add user to vboxusers group
+      user:
+        name: "{{ ansible_user }}"
+        groups: vboxusers
+        append: true
+      notify: reset_ssh
       
-    - name: Add user to virtualbox group
-      - block:
-        - name: Add user to vboxusers group
-          user:
-            name: "{{ ansible_user }}"
-            groups: vboxusers
-            append: true
-          notify: reset_ssh
-          
-        - name: Reset ssh connection
-          meta: flush_handlers
-           
-    - name: Verify installation
-      command: vboxmanage --version
-      register: vbox_version
+    - name: Reset ssh connection
+      meta: flush_handlers
+       
+- name: Verify installation
+  command: vboxmanage --version
+  register: vbox_version
 
-    - name: Install Virtualbox Extension package
+- name: Install Virtualbox Extension package
+  block:
+    - name: Download Extension pack
+      get_url:
+        url: "{{ virtualbox_extpack_url }}"
+        dest: /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
+        checksum: "sha256:{{ virtualbox_extpack_hash }}"
+        
+    - name: Insall extension pack
+      command: echo 'y' | vboxmanage extpack install /tmp/Oracle_VirtualBox_Extension_Pack.vbox-extpack
+      register: expack_installed
+      
+    - name: Clean temporary files
+      command: rm /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
+      when: expack_installed
+      
+    - name: Verify extpack installation
       block:
-        - name: Download Extension pack
-          get_url:
-            url: "{{ virtualbox_extpack_url }}"
-            dest: /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
-            checksum: "sha256:{{ virtualbox_extpack_hash }}"
-            
-        - name: Insall extension pack
-          command: echo 'y' | vboxmanage extpack install /tmp/Oracle_VirtualBox_Extension_Pack.vbox-extpack
-          register: expack_installed
-          
-        - name: Clean temporary files
-          command: rm /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
-          when: expack_installed
-          
-        - name: Verify extpack installation
-          block:
-            - name: Get extension pack list
-              command: VBoxManage list extpacks
-              register: extpack_list
+        - name: Get extension pack list
+          command: VBoxManage list extpacks
+          register: extpack_list
 
-            - name: Print list of installed extension packs
-              debug:
-                msg: "The following extension packs have been installed {{ extpack_list.stdout }}"
+        - name: Print list of installed extension packs
+          debug:
+            msg: "The following extension packs have been installed {{ extpack_list.stdout }}"
 
