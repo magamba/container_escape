@@ -1,0 +1,9 @@
+[target]
+victim
+container
+
+[hypervisor]
+localhost
+
+[target:vars]
+ansible_python_interpreter=/usr/bin/python3

@@ -1,0 +1,3 @@
+# reset ssh connection after user/group changes
+- name: reset_ssh
+  ansible.builtin.meta: reset_connection
