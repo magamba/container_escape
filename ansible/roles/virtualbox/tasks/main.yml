@@ -1,25 +1,29 @@
 - name: Add virtualbox repository
   ansible.builtin.deb822_repository:
-  name: virtualbox
-  types: deb
-  uris: {{ virtualbox_repository }}
-  suite: '{{ ansible_distribution_release }}'
-  components: contrib
-  architecture: amd64
-  signed_by: '{{ virtualbox_apt_key }}'
+    name: virtualbox
+    types: deb
+    uris: "{{ virtualbox_repository }}"
+    suites: "{{ ansible_distribution_release }}"
+    components: contrib
+    architectures: amd64
+    signed_by: "{{ virtualbox_apt_key }}"
     
 - name: Install virtualbox
   ansible.builtin.apt:
-  update_cache: true
-  state: present
-  force: yes
-  pkg: virtualbox-{{ virtualbox_version }}
+    update_cache: true
+    state: present
+    force: yes
+    pkg: "virtualbox-{{ virtualbox_version }}"
   
 - name: Add user to virtualbox group
-  - block:
+  block:
+    - name: Get current username
+      command: whoami
+      register: current_user
+
     - name: Add user to vboxusers group
       user:
-        name: "{{ ansible_user }}"
+        name: "{{ current_user.stdout }}"
         groups: vboxusers
         append: true
       notify: reset_ssh
@@ -31,20 +35,24 @@
   command: vboxmanage --version
   register: vbox_version
 
+- name: Print vbox version
+  debug:
+     msg: Installed virtualbox version "{{ vbox_version.stdout }}"
+
 - name: Install Virtualbox Extension package
   block:
     - name: Download Extension pack
       get_url:
         url: "{{ virtualbox_extpack_url }}"
-        dest: /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
+        dest: "/tmp/{{ virtualbox_extpack }}"
         checksum: "sha256:{{ virtualbox_extpack_hash }}"
         
     - name: Insall extension pack
-      command: echo 'y' | vboxmanage extpack install /tmp/Oracle_VirtualBox_Extension_Pack.vbox-extpack
+      command: vboxmanage extpack install "/tmp/{{ virtualbox_extpack }}" --accept-license="{{ virtualbox_extpack_license }}"
       register: expack_installed
       
     - name: Clean temporary files
-      command: rm /tmp/Oracle_VM_VirtualBox_Extension_Pack.vbox-extpack
+      command: rm "/tmp/{{ virtualbox_extpack }}"
       when: expack_installed
       
     - name: Verify extpack installation

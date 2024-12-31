@@ -1,6 +1,8 @@
 virtualbox_version: '7.1'
 virtualbox_extpack_version: '7.1.4'
 virtualbox_extpack_url: 'https://download.virtualbox.org/virtualbox/7.1.4/Oracle_VirtualBox_Extension_Pack-7.1.4.vbox-extpack'
+virtualbox_extpack: 'Oracle_VirtualBox_Extension_Pack-7.1.4.vbox-extpack'
 virtualbox_extpack_hash: 'https://download.virtualbox.org/virtualbox/7.1.4/SHA256SUMS'
+virtualbox_extpack_license: 'eb31505e56e9b4d0fbca139104da41ac6f6b98f8e78968bdf01b1f3da3c4f9ae'
 virtualbox_apt_key: 'https://www.virtualbox.org/download/oracle_vbox_2016.asc'
 virtualbox_repository: 'https://download.virtualbox.org/virtualbox/debian'

@@ -1,4 +1,6 @@
 # The vicitm OS is virtualized with Virtualbox, which is installed below
-- name: Setup hypervisor
-  role: virtualbox
+- hosts: localhost
+  become: yes
+  roles: 
+    - virtualbox
 
