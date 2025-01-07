@@ -1,0 +1,6 @@
+# This playbook configures public key authentication for ssh
+- hosts:
+  - container
+  become: yes
+  roles: 
+    - ssh.configure

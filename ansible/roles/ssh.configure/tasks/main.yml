@@ -1,0 +1,48 @@
+---
+# tasks file for ssh.configure
+- name: Gather OS distribution
+  ansible.builtin.setup:
+    filter:
+      - 'ansible_distribution'
+
+- name: Ensure ssh server is installed on Alpine
+  community.general.apk:
+    name: openssh
+    update_cache: true
+  when:  ansible_facts['distribution'] == "Alpine"
+  notify:
+    - {{ ansible_distribution|lower }} enable_service
+    - {{ ansible_distribution|lower }} start_service
+  
+- name: Ensure ssh server is installed on Debian
+  ansible.builtin.apt:
+    name: openssh-server
+    update_cache: yes
+  when:  ansible_facts['distribution'] == "Debian"
+  notify: 
+    - {{ ansible_distribution|lower }} enable_service
+    - {{ ansible_distribution|lower }} start_service
+
+- name: Install ssh key for user
+  ansible.posix.authorized_key:
+    user: "{{ ansible_user }}"
+    state: present
+    key: "{{ lookup('file', {{ vm_user_ssh_key }} + '.pub') }}"
+
+- name: Enable public key authentication
+  lineinfile:
+    dest: /etc/ssh/sshd_config
+    regexp: "^PubkeyAuthentication"
+    line: "PubkeyAuthentication yes"
+    state: present
+    backup: yes  
+  
+- name: Disable password based authentication and reload ssh daemon
+  lineinfile:
+    dest: /etc/ssh/sshd_config
+    regexp: "^PasswordAuthentication"
+    line: "PasswordAuthentication no"
+    state: present
+    backup: yes
+  notify: {{ ansible_distribution|lower }} reload_service
+

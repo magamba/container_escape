@@ -1,0 +1,35 @@
+---
+# handlers file for ssh.configure
+- name: debian enable_service
+  systemd_service:
+    name: ssh
+    state: enabled
+  when: ansible_facts['distribution'] == "Debian"
+  
+- name: debian start_service
+  systemd_service:
+    name: ssh
+    state: started
+  when: ansible_facts['distribution'] == "Debian"
+
+- name: debian reload_service
+  systemd_service:
+    name: ssh
+    state: reloaded
+  when: ansible_facts['distribution'] == "Debian"
+
+- name: alpine enable_service
+  command: rc-update add sshd
+  when: ansible_facts['distribution'] == "Alpine"
+
+- name: alpine start_service
+  command: rc-service sshd start
+  when: ansible_facts['distribution'] == "Alpine"
+  
+- name: alpine reload_service
+  command: rc-service sshd restart
+  when: ansible_facts['distribution'] == "Alpine"
+
+# reset ssh connection after user/group changes
+- name: reset_ssh
+  ansible.builtin.meta: reset_connection

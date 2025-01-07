@@ -1,0 +1,13 @@
+galaxy_info:
+  author: Matteo Gamba
+  description: Create and configure virtualbox VM
+  license: license (GPL-3.0-or-later)
+  min_ansible_version: 2.1
+  platforms:
+    - name: GNU/Linux
+      versions:
+        - all
+  galaxy_tags: 
+    - virtualbox
+  dependencies:
+    - virtualbox

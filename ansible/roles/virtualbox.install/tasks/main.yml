@@ -1,3 +1,8 @@
+---
+# tasks file for ansible/roles/virtualbox.install
+#
+# Install Virtualbox runtime and configure permissions
+#
 - name: Add virtualbox repository
   ansible.builtin.deb822_repository:
     name: virtualbox

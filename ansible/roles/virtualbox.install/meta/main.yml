@@ -1,0 +1,12 @@
+galaxy_info:
+  author: Matteo Gamba
+  description: Install Virtualbox on Debian GNU/Linux
+  license: license (GPL-3.0-or-later)
+  min_ansible_version: 2.1
+  platforms:
+    - name: Debian GNU/Linux
+      versions:
+        - all
+  galaxy_tags: 
+    - virtualbox
+    - debian
