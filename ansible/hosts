@@ -1,9 +1,10 @@
 [target]
-victim
-container
+victim ansible_host=192.168.156.2 ansible_port=22 ansible_user=vmuser
+container ansible_host=192.168.156.2 ansible_port=2222 ansible_user=root
 
 [hypervisor]
 localhost
 
 [target:vars]
 ansible_python_interpreter=/usr/bin/python3
+
