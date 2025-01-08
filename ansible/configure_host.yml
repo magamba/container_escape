@@ -1,7 +1,8 @@
 # This playbook configures public key authentication for ssh
-- hosts:
-  - victim
+- name: Configure host
   become: yes
+  hosts:
+    - victim
   roles: 
     - ssh.configure
     - network.internal

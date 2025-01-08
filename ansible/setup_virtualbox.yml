@@ -1,8 +1,15 @@
 # This playbook installs virtualbox on localhost and configures
 # the VM that will host the vulnerable OS.
-- hosts: localhost
-  become: yes
+- name: Install Virtualbox and create VM
+  hosts: localhost
+  pre-task:
+    - name: install dependencies
+      become: yes
+      apt:
+        name: sshpass
+        state: present
+        update_cache: yes
   roles: 
     - virtualbox.install
+      become: yes
     - virtualbox.create_host
-
