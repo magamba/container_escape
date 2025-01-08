@@ -1,0 +1,2 @@
+ansible/roles/ssh.configure/files/vm_user_ssh_key
+ansible/roles/ssh.configure/files/vm_user_ssh_key.pub

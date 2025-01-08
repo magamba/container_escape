@@ -10,48 +10,57 @@
     dest: "/tmp/debian.iso"
     checksum: "sha512:{{ debian_iso_hash }}"
 
+- name: Expand VM folder
+  command: realpath "{{ vm_base_folder }}"
+  register: vm_base_folder_realpath
+
 - name: Create VM basefolder
   ansible.builtin.file:
-    path: "{{ vm_base_folder }}"
+    path: "{{ vm_base_folder_realpath.stdout }}"
     state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
     
 - name: Create victim VM
-  command: VBoxManage createvm --name "{{ vm_name }}" --ostype "Debian_64" --register --basefolder "{{ vm_base_folder }}"
+  command: VBoxManage createvm --name "{{ vm_name }}" --ostype "Debian_64" --register --basefolder "{{ vm_base_folder_realpath.stdout }}"
 
 - name: Configure VM specs
-  command: VBoxManage modifyvm "{{ vm_name }}" --ioapic on --memory "{{ vm_memory_mb }}" --vram "{{ vm_vram_mb }}"
+  command: VBoxManage modifyvm "{{ vm_name }}" --ioapic on ‑‑audio‑enabled off --memory "{{ vm_memory_mb }}" --vram "{{ vm_vram_mb }}"
 
-- block:
-  - name: Create Host-only network adapter and register interface name
-    shell:
-      cmd: VBoxManage hostonlyif create | grep -o vboxnet[0-9]
-    register: iface_name
-    
-  - name: Configure host-only adapter
-    command: VBoxManage hostonlyif ipconfig "{{ iface_name.stdout }}" --ip "{{ vm_host_ip }}" --netmask "{{ vm_host_netmask }}"
-
-  - name: Disable DHCP on host-only adapter
-    command: VBoxManage dhcpserver modify --ifname "{{ iface_name.stdout }}" --disable
-    
-  - name: Register configured adapters
-    command: VBoxManage list hostonlyifs
-    register: configured_ifaces
-    
-  - name: Print configured interfaces
-    debug:
-      msg: "The following host-only adapters are configured: {{ configured_ifaces.stdout }}"
-  
 - name: Configure VM network
-  command: VBoxManage modifyvm "{{ vm_name }}" --nic1 nat --macaddress1 "08:00:27:f8:31:bb" --nic2 hostonly --hostonlyadapter2 "{{ iface_name.stdout }}"
+  command: VBoxManage modifyvm "{{ vm_name }}" --nic1 nat
 
-- name: Register dhcp interface name
-  shell: VBoxManage list dhcpservers | grep 'NetworkName:' | cut -d ':' -f2 | tr -d ' '
-  register: dhcp_iface_name
+#- name: Register dhcp interface name
+#  shell:
+#    cmd: VBoxManage list dhcpservers | grep 'NetworkName:' | cut -d ':' -f2 | tr -d ' '
+#  register: dhcp_iface_name
 
 # assign static ip to VM and restart dhcp server
-- name: Assign static ip to VM nat interface
-  command: VBoxManage dhcpserver modify --ifname "{{ dhcp_iface_name }}" --mac-address=08:00:27:f8:31:bb --fixed-address=192.168.56.101
-  notify: restart dhcp service
+#- name: Assign static ip to VM nat interface
+#  command: VBoxManage dhcpserver modify --ifname "{{ dhcp_iface_name.stdout }}" --mac-address="1A0012345678" --fixed-address="10.0.2.15"
+#  notify: restart dhcp service
+
+- name: Create Host-only network adapter and register interface name
+  shell:
+    cmd: VBoxManage hostonlyif create | grep -o vboxnet[0-9]
+  register: iface_name
+    
+- name: Configure host-only adapter
+  command: VBoxManage hostonlyif ipconfig "{{ iface_name.stdout }}" --ip "{{ vm_host_ip }}" --netmask "{{ vm_host_netmask }}"
+
+- name: Disable DHCP on host-only adapter
+  command: VBoxManage dhcpserver modify --ifname "{{ iface_name.stdout }}" --disable
+
+- name: Configure VM network
+  command: VBoxManage modifyvm "{{ vm_name }}" --nic2 hostonly --hostonlyadapter2 "{{ iface_name.stdout }}"
+
+- name: Register configured adapters
+  command: VBoxManage list hostonlyifs
+  register: configured_ifaces
+
+- name: Print configured interfaces
+  debug:
+    msg: "The following host-only adapters are configured: {{ configured_ifaces.stdout }}"
 
 # create virtual hard drive and set boot priority order
 - block:
@@ -59,6 +68,8 @@
     file:
       path: "{{ vm_base_folder }}/{{ vm_name }}"
       state: directory
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
     
   - name: Create storage image
     command: VBoxManage createhd --filename "{{ vm_base_folder }}/{{ vm_name }}/{{ vm_name }}.vdi" --size "{{ vm_storage_mb }}" --format VDI
@@ -78,12 +89,13 @@
   - name: Configure device boot order
     command: VBoxManage modifyvm "{{ vm_name }}" --boot1 dvd --boot2 disk --boot3 none --boot4 none
 
-# start the VM with rdp on
+# start the VM with rdp on, detatch process for max 1 day (60 * 60 * 24 = 86400)
 - name: Start VM with RDP on
-  command: VBoxHeadless --startvm "{{ vm_name }}" --vrde on --vrdeproperty "TCP/Ports={{ vm_rdp_port }}"
+  shell: VBoxHeadless --startvm "{{ vm_name }}" --vrde on --vrdeproperty "TCP/Ports={{ vm_rdp_port }}"
+  async: 86400
+  poll: 0
 
 # Prompt for installation
 - name: Prompt for installation
   debug:
     msg: "VM {{ vm_name }} is running and listening for RDP connections at tcp port {{ vm_rdp_port }} on localhost."
-

@@ -1,6 +1,6 @@
 ---
 # defaults file for ansible/roles/virtualbox.create_host
-network_ip="192.168.156.2"
-network_mask="255.255.255.0"
-network_gateway="192.168.156.1"
-iface="enp0s0"
+network_ip: "192.168.60.2"
+network_mask: "255.255.255.0"
+network_gateway: "192.168.60.1"
+iface: "enp0s8"

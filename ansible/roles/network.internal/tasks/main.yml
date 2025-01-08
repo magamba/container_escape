@@ -5,11 +5,11 @@
     state: present
     insertafter: EOF
     dest: /etc/network/interfaces
-    marker: # {mark} ANSIBLE MANAGED BLOCK
+    marker: "# {mark} ANSIBLE MANAGED BLOCK"
     content: |
       auto "{{ iface }}"
       iface "{{ iface }}" inet static
         address "{{ network_ip }}"
         netmask "{{ network_mask }}"
         gateway "{{ network_gateway }}"
-  notify: activate interface
+  notify: raise network interface

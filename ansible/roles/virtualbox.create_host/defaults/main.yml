@@ -2,20 +2,20 @@
 # defaults file for ansible/roles/virtualbox.create_host
 
 # vram, storage
-vm_base_folder="./VMs"
-vm_memory_mb="1024"
-vm_name="victim"
-vm_storage_mb="20480"
-vm_vram_mb="128"
-vm_rdp_port="3389"
+vm_base_folder: "./VMs"
+vm_memory_mb: "1024"
+vm_name: "victim"
+vm_storage_mb: "20480"
+vm_vram_mb: "128"
+vm_rdp_port: "3389"
 
 # Virtualbox by default allows the range
 # 192.168.56.0/21 for host-only adapters
 # Below, we set a /24 network 
-vm_host_ip="192.168.156.1" 
-vm_host_netmask="255.255.255.0"
+vm_host_ip: "192.168.60.1" 
+vm_host_netmask: "255.255.255.0"
 
 # unpatched version of Debian containing CVE-2022-0492 vulnerability
-debian_iso_url="https://get.debian.org/images/archive/11.6.0/amd64/iso-cd/debian-11.6.0-amd64-netinst.iso"
-debian_iso_hash="224cd98011b9184e49f858a46096c6ff4894adff8945ce89b194541afdfd93b73b4666b0705234bd4dff42c0a914fdb6037dd0982efb5813e8a553d8e92e6f51"
+debian_iso_url: "https://get.debian.org/images/archive/11.6.0/amd64/iso-cd/debian-11.6.0-amd64-netinst.iso"
+debian_iso_hash: "224cd98011b9184e49f858a46096c6ff4894adff8945ce89b194541afdfd93b73b4666b0705234bd4dff42c0a914fdb6037dd0982efb5813e8a553d8e92e6f51"
 
