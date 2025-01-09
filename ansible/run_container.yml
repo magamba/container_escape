@@ -1,0 +1,12 @@
+- host: victim
+  become: yes
+  vars:
+    - image: alpine-ssh:latest
+    - container_name: container
+    - external_port: 2222
+    - internal_port: 22
+  pre-task:
+    - name: run docker container with name
+      command: docker run -d --rm --name "{{ container_name }}" -p "{{ internal_port }}":"{{ internal_port }}" "{{ image }}"
+  role:
+    - docker.port_forward

@@ -1,6 +1,20 @@
 # This playbook configures public key authentication for ssh
 - hosts:
-  - container
+  - victim
   become: yes
   roles: 
-    - ssh.configure
+    - docker.install
+    - docker.create_container
+      
+  post-task:
+   - name: register kernel version
+     command: uname -r
+     register: kernel_version
+   
+   - name: register cgroup version
+     shell: !unsafe mount | grep cgroup | awk '{ print $5 }'
+     register: cgroup_version
+     
+   - name: print kernel and cgroup version
+     debug:
+       msg: "kernel version: {{ kernel_version.stdout }} cgroup version: {{ cgroup_version.stdout }}"

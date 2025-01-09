@@ -1,0 +1,12 @@
+---
+# handlers file for docker.install
+
+# reset ssh connection after user/group changes
+- name: reset_ssh
+  ansible.builtin.meta: reset_connection
+  
+- name: docker reload
+  systemd_service:
+    name: docker
+    state: reloaded
+

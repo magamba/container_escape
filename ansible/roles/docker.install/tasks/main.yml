@@ -1,0 +1,80 @@
+---
+# tasks file for docker.install
+- name: Add docker repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: "{{ docker_repository }}"
+    suites: "{{ ansible_distribution_release }}"
+    components: stable
+    architectures: amd64
+    signed_by: "{{ docker_apt_key }}"
+    
+- name: Install dependencies
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+    pkg:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - software-properties-common
+      - python3-pip
+      - virtualenv
+      - python3-setuptools
+  
+- name: Install docker
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+    pkg: 
+      - docker-ce
+      - docker-compose
+    
+- name: Install docker module for python
+  pip:
+    name: docker
+
+- name: Get current username
+  command: whoami
+  register: current_user
+    
+- name: Create docker image folder
+  file:
+    path: "/home/{{ current_user.stdout }}/docker_images"
+    state: directory
+  
+- block:
+  - name: Add user to docker group
+    user:
+      name: "{{ current_user.stdout }}"
+      groups: docker
+      append: true
+    notify: reset_ssh
+      
+  - name: Reset ssh connection
+    meta: flush_handlers
+
+- name: Configure docker image location
+  lineinfile:
+    dest: /etc/default/docker
+    regexp: "^DOCKER_OPTS"
+    line: "{{ 'DOCKER_OPTS=\"-g /home/' + current_user.stdout + '/docker_images\"' }}"
+    state: present
+    backup: yes
+  notify: docker reload
+      
+- name: Enable docker at boot
+  systemd_service:
+    name: docker
+    enabled: true
+    state: started
+       
+- name: Verify installation
+  command: docker --version
+  register: docker_version
+
+- name: Print docker version
+  debug:
+     msg: Installed docker version "{{ docker.stdout }}"
+

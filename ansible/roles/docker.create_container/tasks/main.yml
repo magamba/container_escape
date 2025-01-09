@@ -1,0 +1,26 @@
+---
+# tasks file for docker.create_container
+- name: Copy Dockerfile to host
+  template:
+    src: Dockerfile.j2
+    dest: /tmp/Dockerfile
+
+- name: Copy ssh keys
+  copy:
+    src: "{{ vm_user_ssh_key + '.pub' }}"
+    dest: /tmp/ssh_key.pub
+
+- name: Register user
+  command: whoami
+  register: current_user
+  
+- name: Create path to store docker images
+  file:
+    path: "{{ '/home/' + current_user.stdout + '/docker_images' }}"
+    state: directory
+
+- name: Build image
+  community.docker.docker_image_build:
+    name: alpine-ssh:latest
+    path: "{{ '/home/' + current_user.stdout + '/docker_images' }}"
+    dockerfile: /tmp/Dockerfile

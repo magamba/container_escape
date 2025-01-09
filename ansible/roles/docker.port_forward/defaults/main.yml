@@ -1,0 +1,6 @@
+---
+# defaults file for docker.port_forward
+external_port: 2222
+interal_port: 22
+in_interface: enp0s8
+container_name: container

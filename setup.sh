@@ -16,16 +16,23 @@ RST='\033[0m' # reset colour
 VM_USER="vmuser"
 VM_NAME="victim"
 VM_USER_KEY="vm_user_ssh_key"
+SSH_KEY_PATH="./$VM_USER_KEY"
 
 #################################
 ######### INSTALLATION ##########
 #################################
 
+LSB_RELEASE_BIN="$(which lsb_release)"
+if [ -z "$LSB_RELEASE_BIN" ]; then
+   echo "Missing dependency: please install lsb_release and add it to your PATH."
+   exit 1
+fi
+
 # Ensure that script is running on Debian GNU/Linux
 echo -en "${BYELL}Checking compatibility...${RST}"
-OS_RELASE=$(lsb_release -s -i)
+OS_RELEASE=$($LSB_RELEASE_BIN -s -i)
 
-if [ "$OS_RELASE" != "Debian" ]; then
+if [ "$OS_RELEASE" != "Debian" ]; then
     echo ""
     echo -e "${BRED}The setup script currently supports Debian GNU/Linux only.${RST}"
     exit 1
@@ -38,7 +45,7 @@ ansible-playbook -i ansible/hosts ansible/setup_virtualbox.yml --user "$USER" --
 
 echo -e "${BGREEN}Please install VM OS, by connecting via RDP to localhost:3389.${RST}"
 echo -e "During installation set the following:"
-echo -e "\t* Configure network using interface enp0s3"
+echo -e "\t* Configure network interface enp0s3 with dhcp"
 echo -e "\t* Create user $VM_USER with sudo privileges"
 echo -e "\t* Note down the user password"
 echo -e "\t* Select ssh server during installation"
@@ -61,10 +68,22 @@ sleep 10
 # create ssh key if it does not exist
 echo -e "${BYELL}Configuring ssh on VM${RST}"
 
-SSH_KEY_PATH="ansible/roles/ssh.configure/files/$VM_USER_KEY"
 if [ ! -f "$SSH_KEY_PATH" ]; then
     ssh-keygen -b 2048 -t rsa -N '' -f "$SSH_KEY_PATH"
 fi
+
+# populate ansible roles' files
+SSH_KEY_INSTALL_PATHS=(
+  "ansible/roles/ssh.configure/files/$VM_USER_KEY"
+  "ansible/roles/docker.create_container/files/$VM_USER_KEY"
+)
+
+for p in ${SSH_KEY_INSTALL_PATHS[@]}; do
+    if [ ! -f "$p" ]; then
+      cp -v "$SSH_KEY_PATH" $p
+      cp -v "$SSH_KEY_PATH".pub "$p".pub
+    fi
+done
 
 # the host-only interface for host <-> VM communication is not yet configured
 # hence, ssh access is temporarily enabled on the NAT interface. In the playbook
@@ -98,21 +117,20 @@ VBoxHeadless --startvm "$VM_NAME" &
 sleep 10
 
 echo -e "${BYELL}Installing vulnerable components on Victim VM${RST}"
-#    roles:
-#      TODO install docker on VM
-#      TODO configure port forwarding
-#      TODO print kernel and cgroup version
+ansible-playbook -i ansible/hosts \
+  --ask-become \
+  --extra-vars "vm_user_ssh_key=$VM_USER_KEY" \
+  --private-key "$SSH_KEY_PATH" \
+  --ssh-common-args="-o IdentitiesOnly=yes" \
+  ansible/configure_container.yml
 
 echo -e "${BYELL}Creating vulnerable container${RST}"
-#      TODO build alpine guest from dockerfile
-#      TODO configure ssh server
 ansible-playbook -i ansible/hosts \
-    --ask-pass \
+    --ask-become \
     --extra-vars "vm_user_ssh_key=$VM_USER_KEY" \
-    --ssh-common-args '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o PubKeyAuthentication=no' \
-    ansible/configure_container.yml
-
-# TODO start container with limited privileges
+    --private-key "$SSH_KEY_PATH" \
+    --ssh-common-args="-o IdentitiesOnly=yes" \
+    ansible/run_container.yml
 
 echo -e "${BGREEN}Summary of installation${RST}"
 echo "The following components have been installed"

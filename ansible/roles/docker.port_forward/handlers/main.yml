@@ -1,0 +1,4 @@
+---
+# handlers file for docker.port_forward
+- name: Store iptables rules
+  command: iptables-save > /etc/iptables/rules.v4

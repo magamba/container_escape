@@ -1,0 +1,4 @@
+---
+# defaults file for docker.create_container
+vm_user_ssh_key: "vm_user_ssh_key"
+

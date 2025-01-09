@@ -1,0 +1,10 @@
+FROM alpine:latest
+RUN apk add --update --no-cache openssh openrc && \
+    mkdir --mode=700 /root/.ssh && \ 
+    echo 'PasswordAuthentication no' >> /etc/ssh/sshd_config && \
+    echo 'PubKeyAuthentication yes' >> /etc/ssh/sshd_config && \
+    echo 'rc_cgroup_mode=legacy' >> /etc/rc.conf
+COPY --chmod=0600 {{ vm_user_ssh_key + '.pub' }} /root/.ssh/authorized_keys
+COPY --chmod=0755 entrypoint.sh /entrypoint.sh
+EXPOSE 22
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,36 @@
+---
+# tasks file for docker.port_forward
+
+- name: Ensure iptables-persistent is installed
+  apt:
+    name: iptables-persistent
+    state: present
+    update_cache: yes
+
+- name: Register container's ip address
+  command: docker inspect -f '{% raw %}{{ .NetworkSettings.IPAddress }}{% endraw %}' "{{ container_name }}"
+  register: container_ip
+    
+- name: Enable prerouting rule
+  ansible.builtin.iptables:
+    table: nat
+    chain: PREROUTING
+    in_interface: "{{ in_interface }}"
+    protocol: tcp
+    match: tcp
+    destination_port: "{{ external_port }}"
+    jump: DNAT
+    to_destination: "{{ container_ip.stdout + interal_port }}"
+    action: append
+    comment: "Redirect tcp traffic from external port {{ external_port }} to docker internal network"
+
+- name: Enable IP masquerading
+  ansible.builtin.iptables:
+    table: nat
+    chain: POSTROUTING
+    jump: MASQUERADE
+    action: append
+
+- name: Save iptables rules
+  meta: flush_handlers
+

@@ -1,0 +1,4 @@
+---
+# defaults file for docker.install
+docker_apt_key: 'https://download.docker.com/linux/debian/gpg'
+docker_repository: 'https://download.docker.com/linux/debian'
