@@ -94,6 +94,7 @@
   shell: VBoxHeadless --startvm "{{ vm_name }}" --vrde on --vrdeproperty "TCP/Ports={{ vm_rdp_port }}"
   async: 86400
   poll: 0
+  when: not ansible_check_mode
 
 # Prompt for installation
 - name: Prompt for installation
