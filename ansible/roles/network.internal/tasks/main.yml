@@ -11,5 +11,4 @@
       iface "{{ iface }}" inet static
         address "{{ network_ip }}"
         netmask "{{ network_mask }}"
-        gateway "{{ network_gateway }}"
   notify: raise network interface

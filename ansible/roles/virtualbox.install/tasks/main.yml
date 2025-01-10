@@ -19,6 +19,7 @@
     state: present
     force: yes
     pkg: "virtualbox-{{ virtualbox_version }}"
+  when: not ansible_check_mode
   
 - name: Add user to virtualbox group
   block:

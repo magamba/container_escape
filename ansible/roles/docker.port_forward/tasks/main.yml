@@ -20,7 +20,7 @@
     match: tcp
     destination_port: "{{ external_port }}"
     jump: DNAT
-    to_destination: "{{ container_ip.stdout + interal_port }}"
+    to_destination: "{{ container_ip.stdout + ':' + external_port|string }}"
     action: append
     comment: "Redirect tcp traffic from external port {{ external_port }} to docker internal network"
 
@@ -28,6 +28,7 @@
   ansible.builtin.iptables:
     table: nat
     chain: POSTROUTING
+    source: "{{ container_ip.stdout }}"
     jump: MASQUERADE
     action: append
 

@@ -29,11 +29,13 @@
     state: present
     pkg: 
       - docker-ce
-      - docker-compose
+  when: not ansible_check_mode
     
 - name: Install docker module for python
   pip:
-    name: docker
+    name:
+      - docker
+  when: not ansible_check_mode
 
 - name: Get current username
   command: whoami
@@ -62,6 +64,7 @@
     line: "{{ 'DOCKER_OPTS=\"-g /home/' + current_user.stdout + '/docker_images\"' }}"
     state: present
     backup: yes
+  when: not ansible_check_mode
   notify: docker reload
       
 - name: Enable docker at boot
@@ -69,12 +72,14 @@
     name: docker
     enabled: true
     state: started
+  when: not ansible_check_mode
        
 - name: Verify installation
   command: docker --version
   register: docker_version
+  when: not ansible_check_mode
 
 - name: Print docker version
   debug:
-     msg: Installed docker version "{{ docker.stdout }}"
-
+     msg: Installed docker version "{{ docker_version.stdout }}"
+  when: not ansible_check_mode
