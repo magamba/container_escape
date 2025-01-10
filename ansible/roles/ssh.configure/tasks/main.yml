@@ -9,20 +9,23 @@
   community.general.apk:
     name: openssh
     update_cache: true
+    state: present
   when:  ansible_facts['distribution'] == "Alpine"
-  notify:
-    - "{{ ansible_distribution|lower }} enable_service"
-    - "{{ ansible_distribution|lower }} start_service"
   
 - name: Ensure ssh server is installed on Debian
   ansible.builtin.apt:
     name: openssh-server
     update_cache: yes
+    state: present
   when:  ansible_facts['distribution'] == "Debian"
-  notify: 
-    - "{{ ansible_distribution|lower }} enable_service"
-    - "{{ ansible_distribution|lower }} start_service"
 
+- name: Ensure ssh is enabled on Debian
+  systemd_service:
+    name: ssh
+    enabled: true
+    state: started
+  when: ansible_facts['distribution'] == "Debian"
+  
 - name: Install ssh key for user
   ansible.posix.authorized_key:
     user: "{{ ansible_user }}"
@@ -37,12 +40,21 @@
     state: present
     backup: yes  
   
-- name: Disable password based authentication and reload ssh daemon
+- name: Disable password based authentication
   lineinfile:
     dest: /etc/ssh/sshd_config
     regexp: "^PasswordAuthentication"
     line: "PasswordAuthentication no"
     state: present
     backup: yes
-  notify: "{{ ansible_distribution|lower }} reload_service"
-
+  
+- name: Reload ssh on Debian
+  systemd_service:
+    name: ssh
+    state: reloaded
+  when: ansible_facts['distribution'] == "Debian"
+  
+- name: Reload ssh on Alpine
+  command: rc-service sshd restart
+  when: ansible_facts['distribution'] == "Alpine"
+  
