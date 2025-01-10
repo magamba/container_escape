@@ -1,2 +1,6 @@
 ansible/roles/ssh.configure/files/vm_user_ssh_key
 ansible/roles/ssh.configure/files/vm_user_ssh_key.pub
+ansible/roles/docker.create_container/files/vm_user_ssh_key
+ansible/roles/docker.create_container/files/vm_user_ssh_key.pub
+vm_user_ssh_key
+vm_user_ssh_key.pub
