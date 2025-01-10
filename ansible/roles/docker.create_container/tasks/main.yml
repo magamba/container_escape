@@ -8,7 +8,12 @@
 - name: Copy ssh keys
   copy:
     src: "{{ vm_user_ssh_key + '.pub' }}"
-    dest: /tmp/ssh_key.pub
+    dest: "{{ '/tmp/' + vm_user_ssh_key + '.pub' }}"
+
+- name: Copy entrypoint script
+  copy:
+    src: entrypoint.sh
+    dest: /tmp/entrypoint.sh
 
 - name: Register user
   command: whoami
@@ -19,8 +24,23 @@
     path: "{{ '/home/' + current_user.stdout + '/docker_images' }}"
     state: directory
 
+- name: Ensure docker is running
+  systemd_service:
+    name: docker
+    state: started
+
+# Due to a bug with community.docker.docker_image
+# the container image is built with ansible.builtin.command below 
+#
+# see: https://github.com/ansible-collections/community.docker/issues/868
+#
+#- name: Build image
+#  community.docker.docker_image:
+#    build:
+#      path: /tmp
+#    name: alpine-ssh
+#    tag: latest
+#    source: build
+
 - name: Build image
-  community.docker.docker_image_build:
-    name: alpine-ssh:latest
-    path: "{{ '/home/' + current_user.stdout + '/docker_images' }}"
-    dockerfile: /tmp/Dockerfile
+  command: docker build -t "alpine-ssh:latest" /tmp
