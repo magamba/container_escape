@@ -134,11 +134,10 @@ ansible-playbook -i ansible/hosts \
 
 echo -e "${BGREEN}Summary of installation${RST}"
 echo "The following components have been installed"
-echo -e "\t * Virtualized victim OS:"
-ansible -i ansible/hosts -m ping victim
+echo -e "* Virtualized victim OS:"
+ansible -i ansible/hosts --private-key "$SSH_KEY_PATH" --ssh-common-args="-o IdentitiesOnly=yes" -m ping victim
 
-echo -e "\t * Exploit entry point: host \"container\" listening for SSH connections"
-ansible -i ansible/hosts -m ping container
+echo -e "* Exploit entry point: host \"container\" listening for SSH connections"
+ansible -i ansible/hosts --private-key "$SSH_KEY_PATH" --ssh-common-args="-o IdentitiesOnly=yes" -m ping container
 
 echo -e "${BGREEN}You can now run the attack!${RST}"
-

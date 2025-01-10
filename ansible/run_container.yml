@@ -1,12 +1,13 @@
-- host: victim
+- name: Run vulnerable docker container
+  hosts: victim
   become: yes
   vars:
-    - image: alpine-ssh:latest
-    - container_name: container
-    - external_port: 2222
-    - internal_port: 22
-  pre-task:
+    image: alpine-ssh:latest
+    container_name: container
+    external_port: 2222
+    internal_port: 22
+  pre_tasks:
     - name: run docker container with name
-      command: docker run -d --rm --name "{{ container_name }}" -p "{{ internal_port }}":"{{ internal_port }}" "{{ image }}"
-  role:
+      command: docker run -d --rm --name "{{ container_name }}" -p "{{ external_port }}":"{{ internal_port }}" "{{ image }}"
+  roles:
     - docker.port_forward

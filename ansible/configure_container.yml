@@ -1,12 +1,12 @@
 # This playbook configures public key authentication for ssh
-- hosts:
+- name: Install docker and setup minimal container
+  hosts:
   - victim
   become: yes
   roles: 
     - docker.install
     - docker.create_container
-      
-  post-task:
+  post_tasks:
    - name: register kernel version
      command: uname -r
      register: kernel_version
