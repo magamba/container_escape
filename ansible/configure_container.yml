@@ -1,4 +1,4 @@
-# This playbook configures public key authentication for ssh
+# Install docker and configure unsafe container
 - name: Install docker and setup minimal container
   hosts:
   - victim
@@ -7,14 +7,19 @@
     - docker.install
     - docker.create_container
   post_tasks:
-   - name: register kernel version
-     command: uname -r
-     register: kernel_version
+    - name: register kernel version
+      command: uname -r
+      register: kernel_version
    
-   - name: register cgroup version
-     shell: !unsafe mount | grep cgroup | awk '{ print $5 }'
-     register: cgroup_version
-     
-   - name: print kernel and cgroup version
-     debug:
-       msg: "kernel version: {{ kernel_version.stdout }} cgroup version: {{ cgroup_version.stdout }}"
+    - name: register cgroups mode
+      shell: "[ $(stat -fc %T /sys/fs/cgroup/) = \"cgroup2fs\" ] && echo \"unified\" || ( [ -e /sys/fs/cgroup/unified/ ] && echo \"hybrid\" || echo \"legacy\")"
+      register: cgroups_mode
+
+    - name: print info
+      debug:
+        msg: "System running linux kernel version {{ kernel_version.stdout }} and cgroups in {{ cgroups_mode.stdout }} mode"
+      
+    - name: fail if cgroups2 unified detected
+      fail:
+        msg: "Something went wrong: system running cgroups2 in unified mode!"
+      when: cgroups_mode.stdout == 'unified'

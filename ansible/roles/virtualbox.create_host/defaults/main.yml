@@ -12,10 +12,13 @@ vm_rdp_port: "3389"
 # Virtualbox by default allows the range
 # 192.168.56.0/21 for host-only adapters
 # Below, we set a /24 network 
-vm_host_ip: "192.168.60.1" 
+vm_host_ip: "192.168.58.1" 
+#vm_host_ip: "192.168.60.1" 
 vm_host_netmask: "255.255.255.0"
 
 # unpatched version of Debian containing CVE-2022-0492 vulnerability
-debian_iso_url: "https://get.debian.org/images/archive/11.6.0/amd64/iso-cd/debian-11.6.0-amd64-netinst.iso"
-debian_iso_hash: "224cd98011b9184e49f858a46096c6ff4894adff8945ce89b194541afdfd93b73b4666b0705234bd4dff42c0a914fdb6037dd0982efb5813e8a553d8e92e6f51"
+debian_iso_url: "https://cdimage.debian.org/mirror/cdimage/archive/10.13.0/amd64/iso-cd/debian-10.13.0-amd64-netinst.iso"
+debian_iso_hash: "466add7fb5ba7caebd27bf6b8b326a24857295673045d643950869f5f0440c44ae833dea49c7b8a674afbf82c3f41ceb5062948aea443d581bc827db62cc5249"
+#debian_iso_url: "https://get.debian.org/images/archive/11.6.0/amd64/iso-cd/debian-11.6.0-amd64-netinst.iso"
+#debian_iso_hash: "224cd98011b9184e49f858a46096c6ff4894adff8945ce89b194541afdfd93b73b4666b0705234bd4dff42c0a914fdb6037dd0982efb5813e8a553d8e92e6f51"
 

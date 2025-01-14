@@ -1,3 +1,9 @@
+# Run vulnerable docker container
+#
+# In order to provide a minimal working example of the CVE-2022-0492
+# vulnerability, all capabilities are first dropped (--cap-drop=ALL)
+# and only minimal capabilities are added.
+
 - name: Run vulnerable docker container
   hosts: victim
   become: yes
@@ -7,7 +13,7 @@
     external_port: 2222
     internal_port: 22
   pre_tasks:
-    - name: run docker container with name
-      command: docker run -d --rm --name "{{ container_name }}" -p "{{ external_port }}":"{{ internal_port }}" "{{ image }}"
-  roles:
-    - docker.port_forward
+    - name: run docker vulnerable container with specified name
+      command: docker run -d --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE --cap-add=SYS_CHROOT --cap-add=SETUID --cap-add=SETGID --cap-add=SYS_ADMIN --cap-add=DAC_OVERRIDE --security-opt apparmor=unconfined --name "{{ container_name }}" -p "{{ external_port }}":"{{ internal_port }}" "{{ image }}"
+#  roles:
+#    - docker.port_forward

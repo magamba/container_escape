@@ -7,8 +7,11 @@
     dest: /etc/network/interfaces
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
     content: |
-      auto "{{ iface }}"
-      iface "{{ iface }}" inet static
-        address "{{ network_ip }}"
-        netmask "{{ network_mask }}"
-  notify: raise network interface
+      auto {{ iface }}
+      iface {{ iface }} inet static
+        address {{ network_ip }}
+        netmask {{ network_mask }}
+
+- name: Raise network interface
+  command: ifup {{ iface }}
+

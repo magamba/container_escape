@@ -15,7 +15,10 @@ RST='\033[0m' # reset colour
 
 VM_USER="vmuser"
 VM_NAME="victim"
-VM_USER_KEY="vm_user_ssh_key"
+
+# VM_USER_KEY is exported since
+# it's needed by other scripts
+export VM_USER_KEY="vm_user_ssh_key"
 SSH_KEY_PATH="./$VM_USER_KEY"
 
 #################################
@@ -63,7 +66,7 @@ VBoxManage modifyvm "$VM_NAME" --vrde off
 VBoxManage modifyvm "$VM_NAME" --natpf1 "guestssh,tcp,127.0.0.1,2223,,22"
 
 VBoxHeadless --startvm "$VM_NAME" &
-sleep 10
+sleep 20
 
 # create ssh key if it does not exist
 echo -e "${BYELL}Configuring ssh on VM${RST}"
@@ -114,7 +117,7 @@ sleep 10
 VBoxManage modifyvm "$VM_NAME" --natpf1 delete "guestssh"
 
 VBoxHeadless --startvm "$VM_NAME" &
-sleep 10
+sleep 30
 
 echo -e "${BYELL}Installing vulnerable components on Victim VM${RST}"
 ansible-playbook -i ansible/hosts \
@@ -133,7 +136,7 @@ ansible-playbook -i ansible/hosts \
     ansible/run_container.yml
 
 echo -e "${BGREEN}Summary of installation${RST}"
-echo "The following components have been installed"
+echo "The following components have been installed:"
 echo -e "* Virtualized victim OS:"
 ansible -i ansible/hosts --private-key "$SSH_KEY_PATH" --ssh-common-args="-o IdentitiesOnly=yes" -m ping victim
 
@@ -141,3 +144,5 @@ echo -e "* Exploit entry point: host \"container\" listening for SSH connections
 ansible -i ansible/hosts --private-key "$SSH_KEY_PATH" --ssh-common-args="-o IdentitiesOnly=yes" -m ping container
 
 echo -e "${BGREEN}You can now run the attack!${RST}"
+echo -e "To run the attack, launch: \n ./run_attack.sh IP_ADDR PORT"
+echo -e "Where IP_ADDR and PORT required for starting a reverse shell."

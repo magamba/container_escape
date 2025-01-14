@@ -4,5 +4,5 @@
   hosts:
     - victim
   roles: 
-    - ssh.configure
     - network.internal
+    - ssh.configure
