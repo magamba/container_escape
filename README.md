@@ -60,15 +60,21 @@ cgroup.clone_children  cgroup.procs           cgroup.sane_behavior   notify_on_r
 ```
 
 ### Release agent
-For traditional filesystem, the Linux kernel uses the ```inotify``` subsystem to inform applications about changes in the filesystem. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group containes a file named```release_agent``` containing the path to an exectuable which is invoked by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
+For traditional filesystems, the Linux kernel uses the ```inotify``` subsystem to inform applications about changes in files. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group contains a file named```release_agent``` with the path to an exectuable which is invoked by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
 
-Before presenting the exploit, it is useful to spend a few words on containerization, and particularly on Docker, which will provide an entrypoint for the attack reproduced in this project.
+The vulernability hereby reproduced points the `release_agent` to a malicious payload that is placed within the container, but executed by the root user in the host system when `notify_on_release` is triggered.
+
+Before presenting the exploit, it is useful to spend a few words on containerization, and particularly on Docker, which will provide an entrypoint for the attack.
 
 ## Containerization
 
-In order to separate processes 
+The linux kernel offers several features to isolate groups of processes, which are used by container environment to operate. Understanding the exploir requires basic knowledge of the following mechanisms:
+- namespaces
+- overlays
+- capabilities
+- control groups
 
-A user with root privileges on the host can thus access all container processes, as well as reading and writing files directly to any container running on the host without the need to "entering" it. Similarly, if a root user on a container has the right capabilities (and has ```uid=0```), then it is effectively a root process on the host.
+In conclusion, a user with root privileges on the host can thus access all container processes, as well as reading and writing files directly to any container running on the host without the need to "entering" it. Similarly, if a root user on a container has the right capabilities (and has ```uid=0```), then it is effectively a root process on the host.
 
 ## Vulnerability
 
