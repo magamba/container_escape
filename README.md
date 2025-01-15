@@ -22,14 +22,14 @@ The cgroups_v1 implementation exposes several *group controllers*, each associat
 - pids
 - rdma
 
-Upon defining a cgroup (i.e. group of processes), group controllers can be mounted against the cgroup in order to control processes within the group. Within the mounted controller (exposed as a virtual filesystem), each control group is represented by a directory, with child processes defined as subdirectories.
+Upon defining a cgroup (i.e. group of processes), group controllers can be mounted against the cgroup in order to control processes within the group. Within the mounted controller (exposed as a virtual filesystem), each control group is represented by a directory, with child groups defined as subdirectories.
 
 ### Example
 The following example, taken from the [cgroups manpage](https://www.man7.org/linux/man-pages/man7/cgroups.7.html), briefly illustrates cgroups in action.
 ```bash
 mount -t tmpfs cgroup_root /sys/fs/cgroup
 mkdir /sys/fs/cgroup/cpuset
-mount -t cgroup cpuset -ocpuset /sys/fs/cgroup/cpuset
+mount -t cgroup cpuset -o cpuset /sys/fs/cgroup/cpuset
 cd /sys/fs/cgroup/cpuset
 mkdir Charlie
 cd Charlie
@@ -60,7 +60,7 @@ cgroup.clone_children  cgroup.procs           cgroup.sane_behavior   notify_on_r
 ```
 
 ### Release agent
-A traditional filesystem in GNU/Linux uses ```inotify``` to inform the kernel about changes in the filesystem. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group containes a file named```release_agent``` containing the path to an exectuable which is executed by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
+For traditional filesystem, the Linux kernel uses the ```inotify``` subsystem to inform applications about changes in the filesystem. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group containes a file named```release_agent``` containing the path to an exectuable which is invoked by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
 
 Before presenting the exploit, it is useful to spend a few words on containerization, and particularly on Docker, which will provide an entrypoint for the attack reproduced in this project.
 
