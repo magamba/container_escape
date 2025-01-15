@@ -4,28 +4,78 @@ Advanced Ethical Hacking Project
 
 ## Introduction
 
-CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel that was [reported](https://www.openwall.com/lists/oss-security/2022/02/04/1) by Huawei researchers Yiqi Sun and Kevin Wang in 2022, building on a proof of concept attack identified by [Felix Wihelm in 2019](https://twitter.com/_fel1x/status/1151487051986087936), targeting process containers.
+CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel that was [reported](https://www.openwall.com/lists/oss-security/2022/02/04/1) by Huawei researchers Yiqi Sun and Kevin Wang in 2022, building on a proof of concept attack identified by [Felix Wihelm in 2019](https://twitter.com/_fel1x/status/1151487051986087936), targeting container groups.
 
-The attack exploits a vulnerability of the Control Groups v1 feature of the linux kernel, and allows a user with certain root privileges in a container to run arbitrary commands on the host machine, effectively breaking out of the container.
+The attack exploits a vulnerability of the Control Groups v1 feature of the linux kernel, and allows a user with certain root capabilities in a container to run arbitrary commands on the host system, effectively breaking out of the container.
 
-## Quick Overview of Containerization
+## Control groups
+Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and monitoring, as well as more granular privilege separation. The feature has been available since ```Linux 2.6.24```.
 
-Control groups are the workhorse of container solutions such as Docker, Kubernetes, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and more granular privilege separation. 
+In contrast with virtualization, whereby a different kernel is run by a guest on top of (para-)virtualized hardware, containers use the host kernel for system calls, incurring in reduced resource overhead. Being part of the host OS process tree, containers provide a light-weight solution for isolating programs and their dependencies, as well as controlling resource utilization. At the same time, reduced isolation (vis-à-vis virtualized systems) implies that a compromised container may access directly the host kernel, with potential security implications for the host system, as well as for other containers running on it. The attack hereby reproduced exploits a vulnerability of the linux kernel [prior to version 4.15](https://packetstorm.news/files/id/166444), as well as a vulnerability of [control groups v1](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html) (now superseded by control groups v2 on most distributions, for instance [Debian GNU/Linux](https://www.debian.org/releases/bullseye/amd64/release-notes/ch-whats-new.en.html#cgroupv2) and [RedHat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/9.5_release_notes/index#deprecated-functionalities-shells-and-command-line-tools)). Importantly, while nowadays most distributions are shipped with ```cgroups_v2```, version 1 is still available on hybrid systems for backward compatibility, as was for instance the default on Debian GNU/Linux up to Bullseye (currently oldstable).
 
-In contrast with virtualization, whereby a different kernel is run by a guest on top of (para-)virtualized hardware, containers use the host kernel for system calls, requiring reduced resource overhead. Being part of the host OS process tree, containers provide a light-weight solution for isolating programs and their dependencies, as well as controlling resource utilization. At the same time, reduced isolation (vis-à-vis virtualized systems) implies that a compromised container may access directly the host kernel, with potential security implications for the host system, as well as other containers running on it. The attack hereby reproduced exploits a vulnerability of the linux kernel [prior to version 4.15](https://packetstorm.news/files/id/166444), as well as a vulnerability of control groups v1 (now superseded by control groups v2 on most distributions, for instance [Debian GNU/Linux](https://www.debian.org/releases/bullseye/amd64/release-notes/ch-whats-new.en.html#cgroupv2) and [RedHat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/9.5_release_notes/index#deprecated-functionalities-shells-and-command-line-tools)).
+### Cgroups interface
 
-The linux kernel provides process containerization through the ```cgroups``` feature. The vulnerability hearby reproduced concerns [cgroups_v1](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html). While nowadays most distributions are shipped with ```cgroups_v2```, version 1 is still available on hybrid systems supporting backward compatibility, as was for instance the default on Debian GNU/Linux up to Bullseye (currently oldstable).
+The cgroups_v1 implementation exposes several *group controllers*, each associated with a different resource type (e.g. cpu), via the virtual filesystem ```/sys/fs/cgroup```, allowing to control different types of resources by manipulating the virtual filesystem tree. Available controllers include:
+- cpuset
+- cpu
+- memory
+- pids
+- rdma
+
+Upon defining a cgroup (i.e. group of processes), group controllers can be mounted against the cgroup in order to control processes within the group. Within the mounted controller (exposed as a virtual filesystem), each control group is represented by a directory, with child processes defined as subdirectories.
+
+### Example
+The following example, taken from the [cgroups manpage](https://www.man7.org/linux/man-pages/man7/cgroups.7.html), briefly illustrates cgroups in action.
+```bash
+mount -t tmpfs cgroup_root /sys/fs/cgroup
+mkdir /sys/fs/cgroup/cpuset
+mount -t cgroup cpuset -ocpuset /sys/fs/cgroup/cpuset
+cd /sys/fs/cgroup/cpuset
+mkdir Charlie
+cd Charlie
+/bin/echo 2-3 > cpuset.cpus
+/bin/echo $$ > tasks
+sh
+ ```
+ In the example, the ```cpuset``` controller is mounted, and a new group "Charlie" is created under the hierarchy. The group is assigned cpus 2 and 3, and finally the current process (with pid returned by ```$$```) is attached to the cgroup. Finally, a subprocess is started (in this example by spawning a shell), which will be automatically attached to the cgroup, thus inheriting the cgroup membership from the parent process.
+ 
+Once a group controller is mounted, creating a subgroup is as simple as creating a subdirectory
+```bash
+mkdir /sys/fs/cgroup/cpuset/Charlie/Bravo
+```
+similarly, once all processes in the child group are completed, and the group is thus empty, the group is removed by
+```bash
+rmdir /sys/fs/cgroup/cpuset/Charlie/Bravo
+```
+Importantly, controller groups can be mounted also outside of the ```/sys/fs``` filesystem. A special mount type ```cgroup``` is provided to instruct the kernel to populate the mount point with controller-specific files.
+
+```bash
+mkdir /tmp/cgrp
+mount -t cgroup -o rdma cgroup /tmp/cgrp
+```
+which populates the mount point
+```bash
+ls /tmp/cgrp
+cgroup.clone_children  cgroup.procs           cgroup.sane_behavior   notify_on_release      release_agent          tasks
+```
+
+### Release agent
+A traditional filesystem in GNU/Linux uses ```inotify``` to inform the kernel about changes in the filesystem. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group containes a file named```release_agent``` containing the path to an exectuable which is executed by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
+
+Before presenting the exploit, it is useful to spend a few words on containerization, and particularly on Docker, which will provide an entrypoint for the attack reproduced in this project.
+
+## Containerization
+
+In order to separate processes 
 
 A user with root privileges on the host can thus access all container processes, as well as reading and writing files directly to any container running on the host without the need to "entering" it. Similarly, if a root user on a container has the right capabilities (and has ```uid=0```), then it is effectively a root process on the host.
 
 ## Vulnerability
 
-The vulernability, as reported by Felix Wihelm, concerns the linux kernel prior to version ..., 
-
-
 ## Exploit
 
 ## Additional vulnerabilities
+
 
 ## References
 
