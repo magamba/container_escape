@@ -153,6 +153,22 @@ According to the [Linux capabilities man page](https://www.man7.org/linux/man-pa
 - CAP_SYS_ADMIN (in order to execute `mount`)
 - CAP_DAC_OVERRIDE (in order to override some access controls)
 
+### Reconnaissance
+
+Assuming that an attacker has gained access to a container, and that the attacker has obtained a root shell, the first step is determining whether indeed the compromised system is a container.
+// check if root
+
+// check if docker
+
+// check if cgroups1
+
+// check capabilities
+
+// check seccomp status
+
+// run attack!
+
+
 ### Abusing notify_on_release
 
 A user with `CAP_SYS_ADMIN` capabilities can create a control group and mount a group controller against it. The [proof of concept attack](https://twitter.com/_fel1x/status/1151487051986087936) described by Felix Wihelm exploits the `rdma` controller (alternatively, using the `memory` controller is also suggested).
@@ -221,22 +237,17 @@ umount /tmp/cgroup && rmdir /tmp/cgroup
 
 At the time of discolure, CVE-2022-0492 was [assigned a severity of 7.8 (HIGH)](https://nvd.nist.gov/vuln/detail/CVE-2022-0492). While at the time of writing modern GNU/Linux distributions have switched to CGroups v2, older systems still run CGroups v1 in hybrid (compability) mode. Furthermore, while best practices recommend to run unprivileged containers whenever possible, certain application require `CAP_SYS_ADMIN` capabilities in order to function, and this should be enabled within the `secccomp` policy. A notable example is the [NVIDIA NSight profiler](https://docs.nvidia.com/nsight-systems/2024.5/ReleaseNotes/index.html), used to analyze CUDA applications.
 
-## Exploit
-
-For completeness, the full attack steps are reported below, together with a brief enumeration of the target container, in order to ensure that the exploit is viable. Assuming that an attacker has gained access to a container, and that the attacker has obtained a root shell, the first step is determining whether indeed the compromised system is a container.
-// check if root
-
-// check if docker
-
-// check if cgroups1
-
-// check capabilities
-
-// check seccomp status
-
-// run attack!
-
 ## Mitigations
+
+The following steps provide protection against CVE-2022-0492:
+
+- Ensuring the host is running `cgroups_v2`. On modern GNU/Linux distributions, this is already the default version of the kernel feature. On older, hybrid systems, the legacy cgroups can be disabled by adding the following parameter to the kernel command line ``.
+- Ensuring the Linux kernel is running [the following patch, closing CVE-2022-0492](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=24f6008564183aa120d07c03d9289519c2fe02af)
+
+At the container level, good practices include:
+- ensuring applications within a container a run with unprivileged users
+- if root is used inside a container namespace, ensuring that `root` inside the container is mapped to non-zero `uid` and `gid` in the host system
+- if `CAP_SYS_ADMIN` is required by the container, but `mount` is not needed, it can be disabled via an appropriate `seccomp` policy
 
 ---
 
