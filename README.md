@@ -119,7 +119,7 @@ Crucially, the displayed paths are relative to the root of the host system, rath
 ls /var/lib/docker/overlay2/l/CUP6NE2PK2LSRKQ3ZLJUSH6QT4
 bin  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
 ```
-In the attack reproduced in this project, a vulnerable host can be directed to a malicious payload in the upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff of the container entrypoint.
+In the attack reproduced in this project, a vulnerable host can be directed to a malicious payload in the upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff` of the container entrypoint.
 
 ### Capabilities
 
