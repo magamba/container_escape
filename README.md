@@ -13,7 +13,8 @@ The attack exploits a vulnerability of the Control Groups v1 feature of the Linu
 2. [Containerization](#containerization)
 3. [Vulnerability](#vulnerability)
 4. [Mitigations](#mitigations)
-5. [References](#references)
+5. [Reproducing the attack](#reproducing-the-attack)
+6. [References](#references)
 
 ## Control groups
 Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Podman, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization, accounting, and monitoring, as well as more granular privilege separation. The feature has been available [since Linux 2.6.24](https://kernelnewbies.org/Linux_2_6_24#Task_Control_Groups).
@@ -84,7 +85,7 @@ The Linux kernel offers several features to isolate groups of processes, which a
 
 ### Namespaces
 
-Namespaces are a Linux kernel feature that allow to isolate resources and confine them to a specific group of processes. Namespaces allow a host system to run several isolated groups of processes, so that disjoint groups cannot interact with each other or the host system's processes. The Linux kernel defines several namespaces, each providing isolation for a different system component, including
+[Namespaces](https://www.man7.org/linux/man-pages/man7/namespaces.7.html) are a Linux kernel feature that allow to isolate resources and confine them to a specific group of processes. Namespaces allow a host system to run several isolated groups of processes, so that disjoint groups cannot interact with each other or the host system's processes. The Linux kernel defines several namespaces, each providing isolation for a different system component, including
 
 - user
 - pid
@@ -266,7 +267,7 @@ At the time of discolure, CVE-2022-0492 was [assigned a severity of 7.8 (HIGH)](
 
 The following steps provide protection against CVE-2022-0492:
 
-- Ensuring the host is running `cgroups_v2`. On modern GNU/Linux distributions, this is already the default version of the kernel feature. On older, hybrid systems, the legacy cgroups can be disabled by adding the following parameter to the kernel command line ``.
+- Ensuring the host is running `cgroups_v2`. On modern GNU/Linux distributions, this is already the default version of the kernel feature. On older, hybrid systems, the legacy cgroups can be disabled by adding the following parameter to the kernel command line `systemd.unified_cgroup_hierarchy=1,cgroup_no_v1=all`.
 - Ensuring the Linux kernel is running [the following patch, closing CVE-2022-0492](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=24f6008564183aa120d07c03d9289519c2fe02af)
 
 At the container level, good practices include:
@@ -274,25 +275,30 @@ At the container level, good practices include:
 - if root is used inside a container namespace, ensuring that `root` inside the container is mapped to non-zero `uid` and `gid` in the host system
 - if `CAP_SYS_ADMIN` is required by the container, but `mount` is not needed, it can be disabled via an appropriate `seccomp` policy
 
+## Reproducing the attack
+
+To conclude [INSTALL.md](INSTALL.md) details the steps required for setting up a minimal working environment for reproducing the exploit locally.
+
 ---
 
 ## References
 
 ### CVE
-1. https://nvd.nist.gov/vuln/detail/CVE-2022-0492 
-2. https://twitter.com/_fel1x/status/1151487051986087936
-3. https://www.openwall.com/lists/oss-security/2022/02/04/1
+1. [CVE-2022-0492](https://nvd.nist.gov/vuln/detail/CVE-2022-0492)
+2. [CVE-2022-0492 announcement](https://www.openwall.com/lists/oss-security/2022/02/04/1)
+3. [Felix Wihelm's proof of concept attack](https://twitter.com/_fel1x/status/1151487051986087936)
+4. [Linux kernel patch](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=24f6008564183aa120d07c03d9289519c2fe02af)
+5. [Container escape techniques](https://book.hacktricks.wiki/en/linux-hardening/privilege-escalation/docker-security/docker-breakout-privilege-escalation/docker-release_agent-cgroups-escape.html)
+6. [Understanding Docker Container Escapes](https://blog.trailofbits.com/2019/07/19/understanding-docker-container-escapes/) 
 
-### Cgroups documentation
-3. https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html
 
-### Reverse shells
+### Linux kernel documentation
+7. [CGroups_v1](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html)
+8. [Namespaces](https://www.man7.org/linux/man-pages/man7/namespaces.7.html)
+9. [Overlayfs](https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html)
+10. [Capabilities](https://www.man7.org/linux/man-pages/man7/capabilities.7.html)
 
----
-
-To conclude the document details steps required for setting up a minimal working environment for reproducing the exploit.
-
-## Installation
-
-## Running attack
+### Misc
+11. [Inspecting Container Capabilities](https://dockerlabs.collabnix.com/advanced/security/capabilities/)
+12. [Reverse shells](https://pentestmonkey.net/cheat-sheet/shells/reverse-shell-cheat-sheet)
 
