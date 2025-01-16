@@ -9,13 +9,13 @@ CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel 
 The attack exploits a vulnerability of the Control Groups v1 feature of the linux kernel, and allows a user with certain root capabilities in a container to run arbitrary commands on the host system, effectively breaking out of the container.
 
 ## Control groups
-Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and monitoring, as well as more granular privilege separation. The feature has been available since ```Linux 2.6.24```.
+Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and monitoring, as well as more granular privilege separation. The feature has been available [since Linux 2.6.24](https://kernelnewbies.org/Linux_2_6_24#Task_Control_Groups).
 
 In contrast with virtualization, whereby a different kernel is run by a guest on top of (para-)virtualized hardware, containers use the host kernel for system calls, incurring in reduced resource overhead. Being part of the host OS process tree, containers provide a light-weight solution for isolating programs and their dependencies, as well as controlling resource utilization. At the same time, reduced isolation (vis-à-vis virtualized systems) implies that a compromised container may access directly the host kernel, with potential security implications for the host system, as well as for other containers running on it. The attack hereby reproduced exploits a vulnerability of the linux kernel [prior to version 4.15](https://packetstorm.news/files/id/166444), as well as a vulnerability of [control groups v1](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html) (now superseded by control groups v2 on most distributions, for instance [Debian GNU/Linux](https://www.debian.org/releases/bullseye/amd64/release-notes/ch-whats-new.en.html#cgroupv2) and [RedHat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/9.5_release_notes/index#deprecated-functionalities-shells-and-command-line-tools)). Importantly, while nowadays most distributions are shipped with ```cgroups_v2```, version 1 is still available on hybrid systems for backward compatibility, as was for instance the default on Debian GNU/Linux up to Bullseye (currently oldstable).
 
 ### Cgroups interface
 
-The cgroups_v1 implementation exposes several *group controllers*, each associated with a different resource type (e.g. cpu), via the virtual filesystem ```/sys/fs/cgroup```, allowing to control different types of resources by manipulating the virtual filesystem tree. Available controllers include:
+The cgroups_v1 interface exposes several *group controllers*, each associated with a different resource type (e.g. cpu), via the virtual filesystem ```/sys/fs/cgroup```, allowing to control different types of resources by manipulating the virtual filesystem tree. Available controllers include:
 - cpuset
 - cpu
 - memory
@@ -58,6 +58,7 @@ which populates the mount point
 ls /tmp/cgrp
 cgroup.clone_children  cgroup.procs           cgroup.sane_behavior   notify_on_release      release_agent          tasks
 ```
+The above listing shows two important files, namely `notify_on_release` and `release_agent`, which are relevant to the exploit and whose operation is explained in the sequel.
 
 ### Release agent
 For traditional filesystems, the Linux kernel uses the ```inotify``` subsystem to inform applications about changes in files. Similarly, the cgroups_v1 hierarchy provides a mechanism called ```notify_on_release```, which allows to notify the system when a cgroup becomes empty. Specifically, the root directory in the control group contains a file named```release_agent``` with the path to an exectuable which is invoked by the host kernel whenever any child group becomes empty. If ```notify_on_release``` is set to ```1``` in at least one of the children groups, whenever the group is empty the binary listed in ```release_agent``` is run, e.g. to delete the now empty cgroup.
@@ -68,11 +69,32 @@ Before presenting the exploit, it is useful to spend a few words on containeriza
 
 ## Containerization
 
-The linux kernel offers several features to isolate groups of processes, which are used by container environment to operate. Understanding the exploir requires basic knowledge of the following mechanisms:
+The linux kernel offers several features to isolate groups of processes, which are used by container environment to operate. Understanding the exploit requires basic knowledge of the following mechanisms:
+- control groups
 - namespaces
 - overlays
 - capabilities
-- control groups
+
+### Namespaces
+
+Namespaces are a linux kernel feature that allow to isolate resources and confine them to a specific group of processes. Namespaces allow a host system to run several isolated groups of processes, so that disjoint groups cannot interact with each other or the host system's processes. The linux kernel defines several namespaces, each providing isolation for a different system component, including
+
+- user
+- pid
+- network
+- hostname
+- ipc
+- time
+- mount
+- cgroups
+
+and several others. Namespaces are a fundamental building block of container environments, and enable a host system to *simulate* a virtualized system by isolating a container within a group of namespaces. However, in contrast to virtualized systems, at the end of the day containers are processes on the host system, making system calls directly to the host kernel, without the need for a virtualization enging that translated system calls. This is what makes container escape possible.
+
+### Overlays
+
+
+
+### Capabilities
 
 In conclusion, a user with root privileges on the host can thus access all container processes, as well as reading and writing files directly to any container running on the host without the need to "entering" it. Similarly, if a root user on a container has the right capabilities (and has ```uid=0```), then it is effectively a root process on the host.
 
