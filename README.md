@@ -138,9 +138,9 @@ Finally, in addition to controlling capabilities, security of applications can b
 
 ## Vulnerability
 
-CVE-2022-0492 allows to break out from an insecure container by abusing the `notify_on_release` mechanism of CGroups v1.
+CVE-2022-0492 allows to break out from a container run by a vulnerable host by abusing the `notify_on_release` mechanism of CGroups v1.
 
-According to the [corresponding man page](https://www.man7.org/linux/man-pages/man7/capabilities.7.html), the following capabilities are required for the exploit to work:
+According to the [Linux capabilities man page](https://www.man7.org/linux/man-pages/man7/capabilities.7.html), the following capabilities are required for the exploit to work:
 
 - CAP_SYS_ADMIN
 - CAP_DAC_OVERRIDE
