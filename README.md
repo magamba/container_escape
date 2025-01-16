@@ -92,7 +92,22 @@ and several others. Namespaces are a fundamental building block of container env
 
 ### Overlays
 
+Overlay filesystems are another linux kernel feature that provide core functionality to container environments, allowing to define (pseudo-)file systems on top of a base filesystem image. The feature, officially called `overlayfs` is provided by the [overlay kernel module](https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html). At their core, overlays are a type of union filesystem whereby an *upper* read-write directory tree is merged with a lower *read-only* base image. Whenever a new file appears in the upper file-system, it available for read-write in the overlayed filesystem. When new directories are created in the upper filesystem, their contents are merged with the lower one if the directory exists in the lower overlay.
 
+Mounted overlays within a container can be accessed through `/etc/mtab`:
+```bash
+grep overlay /etc/mtab
+
+overlay / overlay rw,relatime,lowerdir=/var/lib/docker/overlay2/l/5WPSBDWH46LAB6A52Q7U3RNOW2:/var/lib/docker/overlay2/l/BK2D6KIN4WOS2RG35AUAQRQC5A:/var/lib/docker/overlay2/l/A4WV4ZACWRJ4L5SPE4XPYY5VO5:/var/lib/docker/overlay2/l/2TLVQ2N544BGPHH6DT4E3B2WBA:/var/lib/docker/overlay2/l/CUP6NE2PK2LSRKQ3ZLJUSH6QT4,upperdir=/var/lib/docker/overlay2/ef9d87d5eb33b5450d7af96673c9288c59c63b8590fe488cec7c55855e52e20e/diff,workdir=/var/lib/docker/overlay2/ef9d87d5eb33b5450d7af96673c9288c59c63b8590fe488cec7c55855e52e20e/work 0 0
+```
+In the above listing, the root of the example container is provided by overlayfs, with lowerdirs `/var/lib/docker/overlay2/l/<OVERLAY_ID>` (corresponding to the layers of the docker image) and upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff`.
+
+Crucially, the paths are relative to the root of the host system, rather than the container's root. Indeed, from the host filesystem, a root user can access any file on the container:
+```bash
+ls /var/lib/docker/overlay2/l/CUP6NE2PK2LSRKQ3ZLJUSH6QT4
+bin  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
+```
+In the attack reproduced in this project, a vulnerable host can be directed to execute binaries in the upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff`, by installing a malicious payload in the container's overlay filesystem.
 
 ### Capabilities
 
