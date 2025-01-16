@@ -9,7 +9,7 @@ CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel 
 The attack exploits a vulnerability of the Control Groups v1 feature of the linux kernel, and allows a user with certain root capabilities in a container to run arbitrary commands on the host system, effectively breaking out of the container.
 
 ## Control groups
-Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and monitoring, as well as more granular privilege separation. The feature has been available [since Linux 2.6.24](https://kernelnewbies.org/Linux_2_6_24#Task_Control_Groups).
+Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Podman, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization and monitoring, as well as more granular privilege separation. The feature has been available [since Linux 2.6.24](https://kernelnewbies.org/Linux_2_6_24#Task_Control_Groups).
 
 In contrast with virtualization, whereby a different kernel is run by a guest on top of (para-)virtualized hardware, containers use the host kernel for system calls, incurring in reduced resource overhead. Being part of the host OS process tree, containers provide a light-weight solution for isolating programs and their dependencies, as well as controlling resource utilization. At the same time, reduced isolation (vis-à-vis virtualized systems) implies that a compromised container may access directly the host kernel, with potential security implications for the host system, as well as for other containers running on it. The attack hereby reproduced exploits a vulnerability of the linux kernel [prior to version 4.15](https://packetstorm.news/files/id/166444), as well as a vulnerability of [control groups v1](https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html) (now superseded by control groups v2 on most distributions, for instance [Debian GNU/Linux](https://www.debian.org/releases/bullseye/amd64/release-notes/ch-whats-new.en.html#cgroupv2) and [RedHat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/9.5_release_notes/index#deprecated-functionalities-shells-and-command-line-tools)). Importantly, while nowadays most distributions are shipped with ```cgroups_v2```, version 1 is still available on hybrid systems for backward compatibility, as was for instance the default on Debian GNU/Linux up to Bullseye (currently oldstable).
 
@@ -69,8 +69,8 @@ Before presenting the exploit, it is useful to spend a few words on containeriza
 
 ## Containerization
 
-The linux kernel offers several features to isolate groups of processes, which are used by container environment to operate. Understanding the exploit requires basic knowledge of the following mechanisms:
-- control groups
+The linux kernel offers several features to isolate groups of processes, which are used by container environments to operate. In addition to control groups, understanding the exploit requires basic knowledge of the following mechanisms:
+
 - namespaces
 - overlays
 - capabilities
@@ -88,11 +88,11 @@ Namespaces are a linux kernel feature that allow to isolate resources and confin
 - mount
 - cgroups
 
-and several others. Namespaces are a fundamental building block of container environments, and enable a host system to *simulate* a virtualized system by isolating a container within a group of namespaces. However, in contrast to virtualized systems, at the end of the day containers are processes on the host system, making system calls directly to the host kernel, without the need for a virtualization enging that translated system calls. This is what makes container escape possible.
+and several others. Namespaces are a fundamental building block of container environments, and enable a host system to *simulate* a virtualized system by isolating a container within a collection of namespaces. However, in contrast to virtualized systems, at the end of the day containers are processes on the host system, making system calls directly to the host kernel, without the need for a virtualization engine that translates system calls. This is ultimately what makes escaping containers possible.
 
 ### Overlays
 
-Overlay filesystems are another linux kernel feature that provide core functionality to container environments, allowing to define (pseudo-)file systems on top of a base filesystem image. The feature, officially called `overlayfs` is provided by the [overlay kernel module](https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html). At their core, overlays are a type of union filesystem whereby an *upper* read-write directory tree is merged with a lower *read-only* base image. Whenever a new file appears in the upper file-system, it available for read-write in the overlayed filesystem. When new directories are created in the upper filesystem, their contents are merged with the lower one if the directory exists in the lower overlay.
+Overlay filesystems are another linux kernel feature that provide core functionality to container environments, allowing to define (pseudo-)file systems on top of a base filesystem image. The feature, officially called `overlayfs` is provided by the [overlay kernel module](https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html). At their core, overlays are a type of union filesystem whereby an *upper* read-write directory tree is merged with a lower, typically *read-only*, layer. Whenever a new file appears in the upper layer, it is available for read-write in the overlayed filesystem. When new directories are created in the upper layer, their contents are merged with the lower layer if the directory exists in the lower overlay.
 
 Mounted overlays within a container can be accessed through `/etc/mtab`:
 ```bash
@@ -100,9 +100,9 @@ grep overlay /etc/mtab
 
 overlay / overlay rw,relatime,lowerdir=/var/lib/docker/overlay2/l/5WPSBDWH46LAB6A52Q7U3RNOW2:/var/lib/docker/overlay2/l/BK2D6KIN4WOS2RG35AUAQRQC5A:/var/lib/docker/overlay2/l/A4WV4ZACWRJ4L5SPE4XPYY5VO5:/var/lib/docker/overlay2/l/2TLVQ2N544BGPHH6DT4E3B2WBA:/var/lib/docker/overlay2/l/CUP6NE2PK2LSRKQ3ZLJUSH6QT4,upperdir=/var/lib/docker/overlay2/ef9d87d5eb33b5450d7af96673c9288c59c63b8590fe488cec7c55855e52e20e/diff,workdir=/var/lib/docker/overlay2/ef9d87d5eb33b5450d7af96673c9288c59c63b8590fe488cec7c55855e52e20e/work 0 0
 ```
-In the above listing, the root of the example container is provided by overlayfs, with lowerdirs `/var/lib/docker/overlay2/l/<OVERLAY_ID>` (corresponding to the layers of the docker image) and upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff`.
+In the above listing, the root `/` of the example container is provided by overlayfs, with lowerdirs `/var/lib/docker/overlay2/l/<OVERLAY_ID>` (corresponding to the layers of the docker image) and upperdir `/var/lib/docker/overlay2/<CONTAINER_ID>/diff`. Additionally, a `work` layer is provided for migrating files between the lower and upper layers.
 
-Crucially, the paths are relative to the root of the host system, rather than the container's root. Indeed, from the host filesystem, a root user can access any file on the container:
+Crucially, the displayed paths are relative to the root of the host system, rather than the container's root. Indeed, from the host filesystem, a root user can access any file on the container:
 ```bash
 ls /var/lib/docker/overlay2/l/CUP6NE2PK2LSRKQ3ZLJUSH6QT4
 bin  dev  etc  home  lib  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
@@ -111,13 +111,30 @@ In the attack reproduced in this project, a vulnerable host can be directed to e
 
 ### Capabilities
 
-In conclusion, a user with root privileges on the host can thus access all container processes, as well as reading and writing files directly to any container running on the host without the need to "entering" it. Similarly, if a root user on a container has the right capabilities (and has ```uid=0```), then it is effectively a root process on the host.
+The last topic required to understand the attack is Linux *capabilities*. Capabilities are a feature of the Linux kernel that enable granular control of administrative privileges on a host, allowing to grant a user only a restricted set of priviledges rather than full root permissions.  Capabilities include the ability to `chown`, `chgroup` files, but also to `mount` filesystems, as well as override access controls.
+
+On POSIX operating systems, any user with `uid=0` and `gid=0` is considered root and thus enjoys root privileges on the host. By recalling that containers are effectively processes isolated by namespaces, whenever the `root` user on a container is mapped to `uid 0, gid 0` outside the container namespace, then the user has actual root capabilities on the host machine. Nevertheless, by restricting the capabilities of a container, the root user within the container can only perform certain privileged actions.
+
+It is important to note that, while it is in general best practicte to never map root users on containers to `uid 0` (or alternatively, applications inside containers should be run by non-privileged users), the default Docker configuration maps root to `uid 0`, and several container images available in online registers have `root` as their default user, making the present attack viable in environments running the default Docker configuration.
+
+Upon starting a container, the docker daemon allows to control capabilities via the `--cap-add` and `--cap-drop` flags. In general, it is good practice to drop all capabilities from a container, and then manually add capabilities are required for the applications inside the container to run.
+
+```bash
+docker run --cap-drop=ALL --cap-add=CAP_CHOWN ....
+```
+Finally, in addition to controlling capabilities, security of applications can be enforced via security policies, typically controlled by `seccomp`, `SELinux` or `AppArmor`. For instance, a container might be granted the `CAP_SYS_ADMIN` privilege, but the security policy might prevent the container user from running `mount` to manipulate the mount table.
 
 ## Vulnerability
 
-## Exploit
+CVE-2022-0492 allows to break out from an insecure container by abusing the `notify_on_release` mechanism of CGroups v1.
 
-## Additional vulnerabilities
+According to the [corresponding man page](https://www.man7.org/linux/man-pages/man7/capabilities.7.html), the following capabilities are required for the exploit to work:
+
+- CAP_SYS_ADMIN
+- CAP_DAC_OVERRIDE
+
+
+## Exploit
 
 
 ## References
