@@ -210,6 +210,7 @@ If the attacker does not have access to a public IP for running a reverse shell,
 
 Finally, the last step is cleaning up after the attack is successful
 ```bash
+rm /cmd
 echo "0" > /tmp/cgroup/x/notify_on_release
 echo "" > /tmp/cgroup/release_agent
 rmdir /tmp/cgroup/x
