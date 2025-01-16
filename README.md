@@ -138,13 +138,24 @@ Finally, in addition to controlling capabilities, security of applications can b
 
 ## Vulnerability
 
-CVE-2022-0492 allows to break out from a container run by a vulnerable host by abusing the `notify_on_release` mechanism of CGroups v1.
+The attack reproduced in this project abuses the `release_agent` mechanism of CGroups v1 to run arbitrary commands on a vulnerable host. The entrypoint required for the attack is a running container (not necessarily through Docker), whereby the following holds:
 
-According to the [Linux capabilities man page](https://www.man7.org/linux/man-pages/man7/capabilities.7.html), the following capabilities are required for the exploit to work:
+- The vulnerable host runs CGroups v1
+- The attacker has access to the `root` user on the container
+- The root user on the container is mapped to root on the vulnerable host
+- While the container is not required to run in `privileged` mode, the root user on the container must be granded some capabilities, described below.
+- Finally, security policies must be disabled
 
-- CAP_SYS_ADMIN
-- CAP_DAC_OVERRIDE
+According to the [Linux capabilities man page](https://www.man7.org/linux/man-pages/man7/capabilities.7.html), the following capabilities are required for the abuse of `release_agent` to work:
 
+- CAP_SYS_ADMIN (in order to execute `mount`)
+- CAP_DAC_OVERRIDE (in order to override some access controls)
+
+For unprivileged containers running without `CAP_SYS_ADMIN` capabilities, a [vulnerability](https://nvd.nist.gov/vuln/detail/CVE-2022-0492) in the Linux kernel [up to version 4.15](https://packetstorm.news/files/id/166444) allows to gain the `mount` capability by creating a new namespace with the `mount` permission, if `CAP_DAC_OVERRIDE` is granted.
+
+### Severity
+
+At the time of discolure, CVE-2022-0492 was a[ssigned a severity of 7.8 (HIGH)](https://nvd.nist.gov/vuln/detail/CVE-2022-0492). While at the time of writing modern GNU/Linux distributions have switched to CGroups v2, older systems still run CGroups v1 in hybrid (compability) mode. Furthermore, while best practices recommend to run unprivileged containers whenever possible, certain application require `CAP_SYS_ADMIN` capabilities in order to function, and this should be enabled within the `secccomp` policy. A notable example is the [NVIDIA NSight profiler](https://docs.nvidia.com/nsight-systems/2024.5/ReleaseNotes/index.html), used to analyze CUDA applications.
 
 ## Exploit
 
@@ -152,8 +163,9 @@ According to the [Linux capabilities man page](https://www.man7.org/linux/man-pa
 ## References
 
 ### CVE
-1. https://twitter.com/_fel1x/status/1151487051986087936
-2. https://www.openwall.com/lists/oss-security/2022/02/04/1
+1. https://nvd.nist.gov/vuln/detail/CVE-2022-0492 
+2. https://twitter.com/_fel1x/status/1151487051986087936
+3. https://www.openwall.com/lists/oss-security/2022/02/04/1
 
 ### Cgroups documentation
 3. https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html
