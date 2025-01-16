@@ -4,7 +4,7 @@ Advanced Ethical Hacking Project
 
 ## Introduction
 
-CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel that was [reported](https://www.openwall.com/lists/oss-security/2022/02/04/1) by Huawei researchers Yiqi Sun and Kevin Wang in 2022, building on a proof of concept attack identified by [Felix Wihelm in 2019](https://twitter.com/_fel1x/status/1151487051986087936), targeting container groups.
+CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel that was [reported](https://www.openwall.com/lists/oss-security/2022/02/04/1) by Huawei researchers Yiqi Sun and Kevin Wang in 2022, building on a proof of concept attack identified by [Felix Wihelm in 2019](https://twitter.com/_fel1x/status/1151487051986087936), targeting control groups.
 
 The attack exploits a vulnerability of the Control Groups v1 feature of the linux kernel, and allows a user with certain root capabilities in a container to run arbitrary commands on the host system, effectively breaking out of the container.
 
