@@ -8,6 +8,13 @@ CVE-2022-0492, also known as "Carpediem" is a vulnerability of the linux kernel 
 
 The attack exploits a vulnerability of the Control Groups v1 feature of the Linux kernel, and allows a user with certain root capabilities in a container to run arbitrary commands on the host system, effectively breaking out of the container.
 
+## Index
+1. [Control groups](#control-groups)
+2. [Containerization](#containerization)
+3. [Vulnerability](#vulnerability)
+4. [Mitigations](#mitigations)
+5. [References](#references)
+
 ## Control groups
 Control groups are the workhorse of container solutions such as Docker, Firejail, Kubernetes, Podman, Apptainer (formerly Singularity), as well as LXC, and essentially allow a host kernel to separate processes into loosely isolated groups, allowing for more efficient resource utilization, accounting, and monitoring, as well as more granular privilege separation. The feature has been available [since Linux 2.6.24](https://kernelnewbies.org/Linux_2_6_24#Task_Control_Groups).
 
@@ -155,19 +162,37 @@ According to the [Linux capabilities man page](https://www.man7.org/linux/man-pa
 
 ### Reconnaissance
 
-Assuming that an attacker has gained access to a container, and that the attacker has obtained a root shell, the first step is determining whether indeed the compromised system is a container.
-// check if root
+Assuming that an attacker has gained access to a container, and that the attacker has obtained a root shell, the first step is determining whether indeed the compromised system is a container. For Docker, this can be accomplished by checking whether `.dockerenv` is present in the container's root `/`. Another telltale sign is whether `/dev` is underpopulated
+```bash
+ls /dev
+core     full     null     pts      shm      stdin    tty      zero
+fd       mqueue   ptmx     random   stderr   stdout   urandom
+```
+The second step is determining whether the container is running with `cgroups_v1`
+```bash
+[ $(stat -fc %T /sys/fs/cgroup/) = "cgroup2fs" ] && echo "unified" || ( [ -e /sys/fs/cgroup/unified/ ] && echo "hybrid" || echo "legacy")
+```
+If `legacy` or `hybrid` is returned, then cgroups_v1 is available.
 
-// check if docker
+The third step is checking the container's capabilities:
+```bash
+cat /proc/self/status | tr '\t' ' ' | grep Cap | uniq | grep -v '0000000000000000'
 
-// check if cgroups1
+CapPrm: 00000000002404c2
+CapEff: 00000000002404c2
+CapBnd: 00000000002404c2
+```
+Each returned hexcode can be decoded via the `capsh` command:
+```bash
+casph --decode=00000000002404c2 | grep -i cap_sys_admin
 
-// check capabilities
-
-// check seccomp status
-
-// run attack!
-
+0x00000000002404c2=cap_dac_override,cap_setgid,cap_setuid,cap_net_bind_service,cap_sys_chroot,cap_sys_admin
+```
+Finally, the container's `seccomp` status should be inspected
+```bash
+cat /proc/$$/attr/current
+```
+If the output is `disabled` or `unconfined`, then the attack should be able to run!
 
 ### Abusing notify_on_release
 
