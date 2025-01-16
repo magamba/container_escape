@@ -15,5 +15,6 @@
   pre_tasks:
     - name: run docker vulnerable container with specified name
       command: docker run -d --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE --cap-add=SYS_CHROOT --cap-add=SETUID --cap-add=SETGID --cap-add=SYS_ADMIN --cap-add=DAC_OVERRIDE --security-opt apparmor=unconfined --name "{{ container_name }}" -p "{{ external_port }}":"{{ internal_port }}" "{{ image }}"
-#  roles:
-#    - docker.port_forward
+#      command: docker run -d --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE --cap-add=SYS_CHROOT --cap-add=SETUID --cap-add=SETGID --cap-add=DAC_OVERRIDE --security-opt apparmor=unconfined --name "{{ container_name }}" -p "{{ external_port }}":"{{ internal_port }}" "{{ image }}"
+  roles:
+    - docker.port_forward

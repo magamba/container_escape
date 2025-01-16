@@ -78,7 +78,7 @@
       - name: Check that all conditions for attack are met
         fail:
           msg: "Apparmor should be disabled"
-        when: "'disabled' not in apparmor_profile.stdout and 'unconfined' not in apparmor_profile.stdout or apparmor_profile.stdout|length == 0"
+        when: "'disabled' not in apparmor_profile.stdout and 'unconfined' not in apparmor_profile.stdout and  apparmor_profile.stdout|length > 0"
 
       - name: Check that all conditions for attack are met
         fail:
