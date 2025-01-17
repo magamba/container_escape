@@ -3,8 +3,15 @@
 This document describes how to escape a Docker container on a vulnerable host by providing a Minimum Working Example (MWE) for running the exploit. The vulnerability considered in this project pertains to an insecure installation of container environments relying on cgroups v1, as well as a Docker container
 running with certain capabilities. The attacker is assumed to have gained access to a container, and the exploit allows to break out from the container and obtain a root shell on the underlying host.
 
+## Table of Contents
+1. [Virtualized Infrastructure](#virtualized-infrastructure)
+2. [Installing Dependencies](#installing-dependencies)
+3. [Setting up the MWE](#setting-up-the-mwe)
+4. [Notes](#notes)
+5. [Running the Attack](#running-the-attack)
+
 In order to reproduce the vulnerability and attack, the following components are installed and configured:
-- A vulnerable GNU/Linux host running `cgroups v1`.
+- A vulnerable GNU/Linux host running `cgroups v1`, with hostname `victim`.
 - A Docker environment running an unprivileged container with certain root capabilities.
 
 Since the exploit requires running a particular version of the Linux kernel (supportng cgroups v1), the vulnerable operating system needs to be virtualized. The vulnerable virtualized system is then configured to run containers, and a minimal container is provided as the exploit entrypoint.
