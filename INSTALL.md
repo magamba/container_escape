@@ -14,7 +14,7 @@ In order to reproduce the vulnerability and attack, the following components are
 - A vulnerable GNU/Linux host running `cgroups v1`, with hostname `victim`.
 - A Docker environment running an unprivileged container with certain root capabilities.
 
-Since the exploit requires running a particular version of the Linux kernel (supportng cgroups v1), the vulnerable operating system needs to be virtualized. The vulnerable virtualized system is then configured to run containers, and a minimal container is provided as the exploit entrypoint.
+Since the exploit requires running a particular version of the Linux kernel (supporting cgroups v1), the vulnerable operating system needs to be virtualized. The vulnerable virtualized system is then configured to run containers, and a minimal container is provided as the exploit entrypoint.
 
 The attack allows to gain privileged access to the vulnerable host by executing a malicious payload, which in this example is chosen to be a reverse shell.
 In order for the reverse shell to work, the MWE must simulate a container exposed to the Internet. An illustration of the setup as well as networking is provided in the next section.
@@ -38,7 +38,7 @@ The guest VM is connected both to the NATed network (in order to be able to inst
 
 The vulnerable VM runs a container environment, as well as container that serves as the entrypoint for the attack. The VM exposes TCP port `22` of the container to `192.168.58.2:2222` via DNAT port forwarding.
 
-The container is managed by ansible, which is used to automate the attack. SInce the exploit assumes that the attacker has access to the container, running the attack via ansible simulates the attacker entering the container via ssh. Importantly, the attack script does not need access to the underlying VM, but only to the container.
+The container is managed by ansible, which is used to automate the attack. Since the exploit assumes that the attacker has access to the container, running the attack via ansible simulates the attacker entering the container via ssh. Importantly, the attack script does not need access to the underlying VM, but only to the container.
 
 
 ## Installing dependencies
@@ -112,7 +112,7 @@ ssh 192.168.58.2 -l root -p 2222 -i ansible/roles/ssh.configure/files/vm_user_ss
 ### Notes
 
 * In order to ensure that the MWE is indeed minimal, the VM runs Debian GNU/Linux with cgroups v1, and the container environment runs a default Docker installation.
-* The container image is a minimal Alpine with openssh-server installed and configured.
+* The container image is a minimal Alpine with `openssh-server` installed and configured.
 * The container runs with the following capabilities
 ```bash
  docker run -d --rm --cap-drop=ALL --cap-add=NET_BIND_SERVICE --cap-add=SYS_CHROOT --cap-add=SETUID --cap-add=SETGID --cap-add=SYS_ADMIN --cap-add=DAC_OVERRIDE --security-opt apparmor=unconfined
@@ -142,7 +142,7 @@ To run the attack, simply pick the IP the reverse shell can connect to, as well 
 ```
 The attack script will first gather and print reconnaissance data, ensuring that the conditions for the exploit are met. The script will prompt for a `become password`. This is the sudo password of the user launching the attack from the ansible controller. The sudo password is required to run `capsh` and decode system capabilities as part of reconnaissance.
 
-![Attack script reconnaisance phase](assets/images/reconnaissance.png)
+![Attack script reconnaissance phase](assets/images/reconnaissance.png)
 
 If the exploration phase is successful, the script continues to perform the attack:
 
