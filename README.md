@@ -142,9 +142,9 @@ It is important to note that, while it is in general best practice to never map 
 Upon starting a container, the docker daemon allows to control capabilities via the `--cap-add` and `--cap-drop` flags. In general, it is good practice to drop all capabilities from a container, and then manually add capabilities as required for the applications inside the container to run.
 
 ```bash
-docker run --cap-drop=ALL --cap-add=CAP_CHOWN ....
+docker run --cap-drop=ALL --cap-add=CAP_CHOWN ...
 ```
-Finally, in addition to controlling capabilities, security of applications can be enforced via *security policies*, typically controlled by `seccomp`, `SELinux` or `AppArmor`. For instance, a container could be granted the `CAP_SYS_ADMIN` privilege, but the security policy might prevent the container user from running `mount` to manipulate the mount table, thus providing and additional layer of security.
+Finally, in addition to controlling capabilities, security of applications can be enforced via *security policies*, typically controlled by `seccomp`, `SELinux` or `AppArmor`. For instance, a container could be granted the `CAP_SYS_ADMIN` privilege, but the security policy might prevent the container user from running `mount` to manipulate the mount table, thus providing an additional layer of security.
 
 Having covered some of the important building blocks of containers, the next section presents the vulnerability of interest.
 
