@@ -228,7 +228,7 @@ echo "1" > /tmp/cgroup/x/notify_on_release
 ```
 Finally, the parent's cgroup release agent is executed upon triggering `notify_on_release` in the child cgroup. This is accomplished by attaching a process to the child's cgroup and make the process exit, leaving the cgroup empty
 ```bash
-echo "\$\$" > /tmp/cgroup/x/cgroup.procs
+sh -c "echo \$\$ > /tmp/cgroup/x/cgroup.procs"
 ```
 If all worked out correctly, the host's root should have executed the malicious payload, potentially granting access to the host OS.
 
