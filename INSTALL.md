@@ -67,7 +67,7 @@ apt install vinagre
 
 ## Setting up the MWE
 
-The provided `setup.sh` script installs and configure all required components to reproduce a MWE of the attack. The setup script performs the following actions:
+The provided `setup.sh` script installs and configures all required components to reproduce a MWE of the attack. The setup script performs the following actions:
 
 1. Create a ssh key-pair in order to manage the virtual machine as well as the Docker container with ansible.
 2. Install Virtualbox on localhost.
